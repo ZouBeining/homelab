@@ -1,0 +1,110 @@
+# /etc/caddy/Caddyfile
+# Caddy is the ONLY process that listens on 80/443 and the only origin the
+# Cloudflare Tunnel may reach. {$VAR} is resolved by Caddy from
+# /etc/caddy/env (EnvironmentFile in caddy.service).
+#
+# Verified with:
+#   /usr/local/bin/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+{
+	admin 127.0.0.1:2019
+	email {$ACME_EMAIL}
+	# Only loopback may set the client IP header (cloudflared -> Caddy).
+	trusted_proxies static 127.0.0.1/32 ::1/128
+	client_ip_headers CF-Connecting-IP
+}
+
+# Shared directives for LAN/Tailscale-only sites.
+(internal_site) {
+	# DNS-01: no public A record is required and port 80 is not needed for ACME.
+	tls {
+		dns cloudflare {$CF_DNS_API_TOKEN}
+	}
+	encode zstd gzip
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	log {
+		output stdout
+		format json
+	}
+	# Refuse anything that is not a direct LAN/Tailscale/loopback client.
+	# With trusted_proxies set, a public request through the Tunnel is evaluated
+	# against its real CF-Connecting-IP and is refused here.
+	@notlocal not remote_ip 127.0.0.1/32 {$LAN_SUBNET} {$TAILSCALE_CIDR}
+	respond @notlocal 403
+}
+
+# Shared directives for sites that are also published through the Tunnel.
+# Cloudflare Access (BentoPDF only) is enforced at the edge; Caddy remains the
+# only origin and the only path to the applications.
+(public_site) {
+	tls {
+		dns cloudflare {$CF_DNS_API_TOKEN}
+	}
+	encode zstd gzip
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+# --- LAN/Tailscale-only applications ---------------------------------------
+
+vaultwarden.{$DOMAIN} {
+	import internal_site
+	reverse_proxy 127.0.0.1:18081
+}
+
+jellyfin.{$DOMAIN} {
+	import internal_site
+	reverse_proxy 127.0.0.1:18096
+}
+
+paperless.{$DOMAIN} {
+	import internal_site
+	reverse_proxy 127.0.0.1:18000
+}
+
+grafana.{$DOMAIN} {
+	import internal_site
+	reverse_proxy 127.0.0.1:13000
+}
+
+technitium.{$DOMAIN} {
+	import internal_site
+	reverse_proxy 127.0.0.1:15380
+}
+
+# --- Public applications (decision C1: Nextcloud; BentoPDF via Access) -----
+
+# Nextcloud: published through the Tunnel without Cloudflare Access, as decided
+# in C1. The application must enforce authentication and brute-force protection;
+# Cloudflare's upload limit applies to this path (docs/NETWORK.md §10).
+nextcloud.{$DOMAIN} {
+	import public_site
+	reverse_proxy 127.0.0.1:18082
+}
+
+# BentoPDF: public only through Cloudflare Access. The origin still must be
+# Caddy, never a container port. Office conversion requires these headers.
+# Rate limiting remains Pending (docs/NETWORK.md §9.3).
+bentopdf.{$DOMAIN} {
+	import public_site
+	header {
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Embedder-Policy "require-corp"
+	}
+	reverse_proxy 127.0.0.1:18083
+}
+
+# Prometheus, Alertmanager and Cockpit intentionally have no site block.
+# They are not proxied; Prometheus/Alertmanager are reached via SSH tunnel,
+# Cockpit directly on 9090 from LAN/Tailscale.
