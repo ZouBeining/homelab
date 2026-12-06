@@ -1,0 +1,28 @@
+# Never commit real secrets, rendered output, or runtime data.
+*.env
+!env.example
+!*.env.example
+render/
+build/
+
+# Keys, certificates, tokens
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.token
+*secret*
+!secrets-manifest.example
+
+# Rendered / live artifacts
+homelab.env
+*.rendered
+*.local
+
+# Runtime state accidentally copied into the repo
+data/
+*.sqlite
+*.db
+*.log
