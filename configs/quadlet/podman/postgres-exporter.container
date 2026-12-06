@@ -1,0 +1,26 @@
+# postgres_exporter: read-only PostgreSQL metrics for Prometheus.
+# Runs as a container so the database never publishes a host port.
+[Unit]
+Description=postgres-exporter (read-only PostgreSQL metrics for Prometheus)
+After=backend-network.service monitoring-network.service postgres.service
+Requires=backend-network.service monitoring-network.service postgres.service
+
+[Container]
+ContainerName=postgres-exporter
+Image=quay.io/prometheuscommunity/postgres-exporter:${POSTGRES_EXPORTER_TAG}
+Network=backend-network
+Network=monitoring-network
+Secret=postgres-exporter,type=env,target=DATA_SOURCE_NAME
+Exec=--web.listen-address=0.0.0.0:9187
+LogDriver=journald
+LogOpt=tag=postgres-exporter
+
+[Service]
+Restart=always
+RestartSec=5s
+MemoryMax=64M
+PidsLimit=64
+CPUQuota=25%
+
+[Install]
+WantedBy=default.target

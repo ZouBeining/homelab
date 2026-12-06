@@ -1,0 +1,41 @@
+# Isolated PostgreSQL for Vaultwarden only.
+# Never shared with the podman user's cluster, network or secrets.
+[Unit]
+Description=vaultwarden-postgres (isolated PostgreSQL for Vaultwarden)
+Wants=network-online.target
+After=network-online.target vaultwarden-network.service
+Requires=vaultwarden-network.service
+RequiresMountsFor=/sda/appdata/vaultwarden/postgres
+
+[Container]
+ContainerName=vaultwarden-postgres
+Image=postgres:${POSTGRES_TAG}
+Network=vaultwarden-network
+Volume=/sda/appdata/vaultwarden/postgres:/var/lib/postgresql/data:rw
+Environment=POSTGRES_DB=vaultwarden
+Environment=POSTGRES_USER=vaultwarden
+Environment=POSTGRES_PASSWORD_FILE=/run/secrets/vaultwarden-postgres
+Environment="POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale=C.UTF-8"
+Environment=PGDATA=/var/lib/postgresql/data/pgdata
+Exec=postgres -c shared_buffers=64MB -c work_mem=4MB -c maintenance_work_mem=32MB -c max_connections=20
+Secret=vaultwarden-postgres,type=mount,target=/run/secrets/vaultwarden-postgres
+HealthCmd=pg_isready -U vaultwarden -d vaultwarden
+HealthInterval=15s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=60s
+HealthOnFailure=restart
+LogDriver=journald
+LogOpt=tag=vaultwarden-postgres
+
+[Service]
+Restart=always
+RestartSec=5s
+TimeoutStartSec=180
+MemoryMax=256M
+MemoryHigh=224M
+PidsLimit=128
+CPUQuota=100%
+
+[Install]
+WantedBy=default.target

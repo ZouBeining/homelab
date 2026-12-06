@@ -1,0 +1,20 @@
+# Optional Gotenberg server for Paperless-ngx. NOT enabled by default:
+# no [Install] section, not referenced by the Paperless unit.
+[Unit]
+Description=gotenberg (optional document conversion service for Paperless-ngx)
+After=backend-network.service
+Requires=backend-network.service
+
+[Container]
+ContainerName=gotenberg
+Image=gotenberg/gotenberg:${GOTENBERG_TAG}
+Network=backend-network
+Exec=gotenberg --api-timeout=60s --chromium-disable-javascript=true
+LogDriver=journald
+LogOpt=tag=gotenberg
+
+[Service]
+Restart=on-failure
+MemoryMax=512M
+PidsLimit=256
+CPUQuota=100%

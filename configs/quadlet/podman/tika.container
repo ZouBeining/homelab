@@ -1,0 +1,19 @@
+# Optional Apache Tika server for Paperless-ngx. NOT enabled by default:
+# no [Install] section, not referenced by the Paperless unit.
+[Unit]
+Description=tika (optional text extraction service for Paperless-ngx)
+After=backend-network.service
+Requires=backend-network.service
+
+[Container]
+ContainerName=tika
+Image=apache/tika:${TIKA_TAG}
+Network=backend-network
+LogDriver=journald
+LogOpt=tag=tika
+
+[Service]
+Restart=on-failure
+MemoryMax=512M
+PidsLimit=128
+CPUQuota=50%

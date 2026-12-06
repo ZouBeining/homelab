@@ -1,0 +1,38 @@
+# Valkey cache dedicated to Paperless-ngx. Never shared with Nextcloud.
+[Unit]
+Description=paperless-cache (Valkey cache for Paperless-ngx)
+After=backend-network.service
+Requires=backend-network.service
+RequiresMountsFor=/sda/appdata/paperless-cache
+
+[Container]
+ContainerName=paperless-cache
+Image=valkey/valkey:${VALKEY_TAG}-alpine
+Network=backend-network
+Entrypoint=/bin/sh
+Exec=/usr/local/bin/valkey-start.sh
+Volume=/sda/appdata/paperless-cache:/data:rw
+Volume=/sda/appdata/paperless-cache/valkey-start.sh:/usr/local/bin/valkey-start.sh:ro
+Volume=/sda/appdata/paperless-cache/valkey-healthcheck.sh:/usr/local/bin/valkey-healthcheck.sh:ro
+Environment=VALKEY_SECRET=paperless-ngx-valkey
+Environment=VALKEY_MAXMEMORY=96mb
+Secret=paperless-ngx-valkey,type=mount,target=/run/secrets/paperless-ngx-valkey
+HealthCmd=/bin/sh /usr/local/bin/valkey-healthcheck.sh paperless-ngx-valkey
+HealthInterval=15s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=10s
+HealthOnFailure=restart
+LogDriver=journald
+LogOpt=tag=paperless-cache
+
+[Service]
+Restart=always
+RestartSec=3s
+MemoryMax=128M
+MemoryHigh=112M
+PidsLimit=64
+CPUQuota=50%
+
+[Install]
+WantedBy=default.target
