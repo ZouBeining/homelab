@@ -1,0 +1,32 @@
+# /etc/systemd/system/restic-backup.service
+# Oneshot backup; the script itself enforces the cold-disk UUID/mount guard.
+[Unit]
+Description=Restic backup to the cold backup disk
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Environment=HOMELAB_ENV=/sda/appdata/homelab.env
+ExecStart=/usr/local/sbin/homelab-backup
+TimeoutStartSec=6h
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+ReadWritePaths=${COLD_BACKUP_MOUNTPOINT} /sda/backups /var/lib/node_exporter/textfile
+
+[Install]
+WantedBy=multi-user.target

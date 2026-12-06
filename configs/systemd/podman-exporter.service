@@ -1,0 +1,34 @@
+# /etc/systemd/system/podman-exporter.service
+# PENDING (C8): do not enable until the socket permission model is accepted and
+# the alternative is documented. The Podman API grants full capability; a
+# read-only mount is NOT a restriction.
+#
+# The binary comes from the official containers/prometheus-podman-exporter
+# release (record source/version in docs/verification.md). Its path below is a
+# placeholder until the installation method is verified.
+[Unit]
+Description=podman_exporter (container metrics for Prometheus) [pending C8]
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=${PODMAN_UID}
+Group=${PODMAN_GID}
+Environment=CONTAINER_HOST=unix:///run/user/${PODMAN_UID}/podman/podman.sock
+ExecStart=/usr/local/bin/podman-exporter --web.listen-address=${LAN_SERVER_IP}:9882
+Restart=on-failure
+RestartSec=5s
+MemoryMax=128M
+PidsLimit=64
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadOnlyPaths=/run/user/${PODMAN_UID}/podman
+
+# Intentionally no [Install]: this unit is enabled only after the C8 decision.

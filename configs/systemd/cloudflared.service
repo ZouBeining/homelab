@@ -1,0 +1,36 @@
+# /etc/systemd/system/cloudflared.service
+# Outbound-only Cloudflare Tunnel. The token is in a 0600 environment file,
+# never in this unit. The only origin configured in the Dashboard is Caddy.
+[Unit]
+Description=cloudflared (outbound Cloudflare Tunnel to Caddy)
+Documentation=https://developers.cloudflare.com/tunnel/
+After=network-online.target caddy.service
+Wants=network-online.target
+Requires=caddy.service
+
+[Service]
+Type=simple
+User=${CLOUDFLARED_UID}
+Group=${CLOUDFLARED_GID}
+EnvironmentFile=/etc/cloudflared/cloudflared.env
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run
+Restart=on-failure
+RestartSec=5s
+LimitNOFILE=65536
+MemoryMax=256M
+PidsLimit=128
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

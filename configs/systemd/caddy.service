@@ -1,0 +1,45 @@
+# /etc/systemd/system/caddy.service
+# Native Caddy built with the official Cloudflare DNS provider (see docs/NETWORK.md §5).
+# Replaces the distribution unit so the account/capability model is explicit.
+[Unit]
+Description=Caddy (TLS termination and reverse proxy for the homelab)
+Documentation=https://caddyserver.com/docs/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=${CADDY_UID}
+Group=${CADDY_GID}
+Environment=HOME=/var/lib/caddy
+Environment=XDG_DATA_HOME=/var/lib/caddy
+EnvironmentFile=/etc/caddy/env
+ExecStartPre=/usr/local/bin/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+ExecStart=/usr/local/bin/caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+ExecReload=/usr/local/bin/caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --address 127.0.0.1:2019
+Restart=on-failure
+RestartSec=3s
+LimitNOFILE=65536
+MemoryMax=256M
+PidsLimit=256
+
+# Only the capability needed to bind 80/443.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+StateDirectory=caddy
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/caddy
+
+[Install]
+WantedBy=multi-user.target

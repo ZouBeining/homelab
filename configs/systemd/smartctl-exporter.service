@@ -1,0 +1,32 @@
+# /etc/systemd/system/smartctl-exporter.service
+# smartctl needs raw disk access; disk-group membership is not sufficient.
+# This is the only exporter with raw device access and it is read-only.
+[Unit]
+Description=smartctl_exporter (SMART health and temperature)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/smartctl_exporter \
+  --smartctl.path=/usr/bin/smartctl \
+  --web.listen-address=${LAN_SERVER_IP}:9633
+Restart=on-failure
+RestartSec=5s
+MemoryMax=64M
+PidsLimit=64
+
+AmbientCapabilities=CAP_SYS_RAWIO
+CapabilityBoundingSet=CAP_SYS_RAWIO
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=false
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

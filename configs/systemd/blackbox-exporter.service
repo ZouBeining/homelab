@@ -1,0 +1,32 @@
+# /etc/systemd/system/blackbox-exporter.service
+[Unit]
+Description=blackbox_exporter (active HTTP, TLS, DNS and ICMP probes)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=blackbox_exporter
+Group=blackbox_exporter
+ExecStart=/usr/bin/blackbox_exporter \
+  --config.file=/etc/blackbox_exporter/blackbox.yml \
+  --web.listen-address=${LAN_SERVER_IP}:9115
+Restart=on-failure
+RestartSec=5s
+MemoryMax=64M
+PidsLimit=64
+
+# ICMP probes only.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadOnlyPaths=/etc/blackbox_exporter
+
+[Install]
+WantedBy=multi-user.target

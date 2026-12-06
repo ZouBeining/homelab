@@ -1,0 +1,36 @@
+# /etc/systemd/system/node-exporter.service
+# systemd collector intentionally absent (it is opt-in and not enabled).
+# textfile collector is the only writable path.
+[Unit]
+Description=node_exporter (host metrics for Prometheus)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=node_exporter
+Group=node_exporter
+StateDirectory=node_exporter
+StateDirectoryMode=0750
+ExecStartPre=/bin/mkdir -p /var/lib/node_exporter/textfile
+ExecStart=/usr/bin/prometheus-node-exporter \
+  --web.listen-address=${LAN_SERVER_IP}:9100 \
+  --collector.textfile.directory=/var/lib/node_exporter/textfile \
+  --collector.hwmon \
+  --collector.pressure
+Restart=on-failure
+RestartSec=5s
+MemoryMax=128M
+PidsLimit=64
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/blackbox_exporter/textfile
+
+[Install]
+WantedBy=multi-user.target
