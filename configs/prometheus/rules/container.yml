@@ -1,0 +1,31 @@
+# Container state. Metric names must be confirmed against podman-exporter
+# /metrics before these rules are enabled (docs/verification.md U9/U17).
+groups:
+  - name: container
+    rules:
+      - alert: PodmanExporterDown
+        expr: up{job="podman"} == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "podman-exporter is not scrapeable"
+          description: "Container monitoring is blind; check the unit or the documented alternative."
+
+      - alert: ContainerNotRunning
+        expr: podman_container_status{state!="running"} > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "A container is not running"
+          description: "One container reports a non-running state; inspect the unit and logs."
+
+      - alert: ContainerRestartLoop
+        expr: increase(podman_container_start_time_seconds[15m]) > 2
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container restarted more than twice in 15 minutes"
+          description: "A restart loop is in progress; check health and application logs."

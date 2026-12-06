@@ -1,0 +1,59 @@
+# Disk space, inodes, growth and SMART/temperature.
+groups:
+  - name: storage
+    rules:
+      - alert: DiskSpaceLow
+        expr: node_filesystem_avail_bytes{mountpoint="/sda"} / node_filesystem_size_bytes{mountpoint="/sda"} < 0.15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "/sda has less than 15% free space"
+          description: "Free space on the data disk is low; identify growth before it fills."
+
+      - alert: DiskSpaceCritical
+        expr: node_filesystem_avail_bytes{mountpoint="/sda"} / node_filesystem_size_bytes{mountpoint="/sda"} < 0.07
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "/sda has less than 7% free space"
+          description: "Application writes and PostgreSQL are at risk; act immediately."
+
+      - alert: InodeSpaceLow
+        expr: node_filesystem_files_free / node_filesystem_files < 0.10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Inode usage above 90%"
+          description: "Many small files may exhaust inodes even when bytes remain."
+
+      - alert: DiskWillFillIn7d
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/sda"}[6h], 7*24*3600) < 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "/sda is predicted to fill within 7 days"
+          description: "Linear extrapolation of the last 6 hours reaches zero."
+
+      # Metric names must be confirmed against smartctl_exporter /metrics before
+      # enabling; see docs/verification.md (U17).
+      - alert: SmartStatusFailure
+        expr: smartctl_device_smart_status != 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SMART status is not healthy"
+          description: "A disk reports a failing SMART status; protect the data and plan replacement."
+
+      - alert: DiskTemperatureHigh
+        expr: max by (device) (smartctl_device_temperature) > 55
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk temperature above 55 C"
+          description: "Check airflow and workload; sustained heat shortens disk life."

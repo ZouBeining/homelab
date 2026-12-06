@@ -1,0 +1,30 @@
+# HTTPS/DNS availability and the Cloudflare Tunnel.
+groups:
+  - name: network
+    rules:
+      - alert: HttpsProbeFailing
+        expr: probe_success{job="blackbox-http"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HTTPS probe failing for {{ $labels.instance }}"
+          description: "Caddy, TLS or the application is not answering as expected."
+
+      - alert: DnsProbeFailing
+        expr: probe_success{job="blackbox-dns"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DNS probe against Technitium is failing"
+          description: "LAN/tailnet name resolution is at risk."
+
+      - alert: TunnelUnitDown
+        expr: systemd_unit_state{name="cloudflared.service"} != 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "cloudflared.service is not active"
+          description: "Public access through the Tunnel is down; LAN/Tailscale is unaffected."

@@ -1,0 +1,20 @@
+groups:
+  - name: certificate
+    rules:
+      - alert: CertificateExpiring
+        expr: probe_ssl_earliest_cert_expiry - time() < 14*24*3600
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "TLS certificate expires within 14 days ({{ $labels.instance }})"
+          description: "Check Caddy ACME/DNS-01 and renewal logs."
+
+      - alert: CertificateExpiringSoon
+        expr: probe_ssl_earliest_cert_expiry - time() < 72*3600
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TLS certificate expires within 72 hours ({{ $labels.instance }})"
+          description: "Immediate action required; do not disable TLS verification."
