@@ -1,0 +1,11 @@
+# Observed values from Phase 0. REPLACE_ME values make the playbook fail on
+# purpose; they are never invented by the repository.
+homelab_expected_sda_uuid: "REPLACE_ME"
+homelab_expected_sda_fstype: ext4
+homelab_expected_sdb_uuid: "REPLACE_ME"
+
+# Account IDs are decisions recorded in docs/variables.md.
+homelab_accounts:
+  - { name: podman, uid: "REPLACE_ME", gid: "REPLACE_ME" }
+  - { name: vaultwarden, uid: "REPLACE_ME", gid: "REPLACE_ME" }
+  - { name: network, uid: "REPLACE_ME", gid: "REPLACE_ME" }

@@ -1,0 +1,23 @@
+---
+- name: reload systemd
+  ansible.builtin.command: systemctl daemon-reload
+
+- name: reload caddy
+  ansible.builtin.systemd:
+    name: caddy
+    state: reloaded
+
+- name: restart blackbox
+  ansible.builtin.systemd:
+    name: blackbox-exporter
+    state: restarted
+
+- name: reload NetworkManager
+  ansible.builtin.systemd:
+    name: NetworkManager
+    state: reloaded
+
+- name: restart resolved
+  ansible.builtin.systemd:
+    name: systemd-resolved
+    state: restarted

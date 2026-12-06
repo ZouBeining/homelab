@@ -1,0 +1,186 @@
+---
+- name: Find rendered native units
+  ansible.builtin.find:
+    paths: "{{ homelab_render_dir }}/systemd"
+    patterns: "*.service,*.timer"
+  register: native_units
+
+- name: Install native units
+  ansible.builtin.copy:
+    src: "{{ item.path }}"
+    dest: "/etc/systemd/system/{{ item.path | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+    remote_src: true
+  loop: "{{ native_units.files }}"
+  notify: reload systemd
+
+- name: Install helper scripts
+  ansible.builtin.copy:
+    src: "{{ homelab_repo_root }}/scripts/{{ item }}"
+    dest: "/usr/local/sbin/homelab-{{ item | regex_replace('\\.sh$', '') }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - backup.sh
+  notify: reload systemd
+
+- name: Create helper library directory
+  ansible.builtin.file:
+    path: /usr/local/sbin/lib
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the shared guard library
+  ansible.builtin.copy:
+    src: "{{ homelab_repo_root }}/scripts/lib/guards.sh"
+    dest: /usr/local/sbin/lib/guards.sh
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create configuration directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /etc/caddy, owner: root, group: "{{ network_gid }}", mode: "0750" }
+    - { path: /etc/cloudflared, owner: root, group: "{{ network_gid }}", mode: "0750" }
+    - { path: /etc/blackbox_exporter, owner: root, group: root, mode: "0755" }
+    - { path: /etc/restic, owner: root, group: root, mode: "0700" }
+    - { path: /etc/systemd/resolved.conf.d, owner: root, group: root, mode: "0755" }
+    - { path: /etc/NetworkManager/dispatcher.d, owner: root, group: root, mode: "0755" }
+    - { path: "{{ appdata }}/prometheus/config/rules", owner: "{{ podman_user }}", group: "{{ podman_user }}", mode: "0750" }
+    - { path: "{{ appdata }}/alertmanager", owner: "{{ podman_user }}", group: "{{ podman_user }}", mode: "0750" }
+    - { path: "{{ appdata }}/grafana/provisioning/datasources", owner: "{{ podman_user }}", group: "{{ podman_user }}", mode: "0750" }
+    - { path: "{{ appdata }}/grafana/provisioning/dashboards", owner: "{{ podman_user }}", group: "{{ podman_user }}", mode: "0750" }
+    - { path: "{{ appdata }}/grafana/dashboards", owner: "{{ podman_user }}", group: "{{ podman_user }}", mode: "0750" }
+
+- name: Install Caddyfile
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/caddy/Caddyfile"
+    dest: /etc/caddy/Caddyfile
+    owner: root
+    group: "{{ network_gid }}"
+    mode: "0640"
+  notify: reload caddy
+
+- name: Install Prometheus configuration
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/prometheus/prometheus.yml"
+    dest: "{{ appdata }}/prometheus/config/prometheus.yml"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0640"
+
+- name: Install Prometheus rules
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/prometheus/rules/{{ item }}"
+    dest: "{{ appdata }}/prometheus/config/rules/{{ item }}"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0640"
+  loop:
+    - host.yml
+    - storage.yml
+    - container.yml
+    - database.yml
+    - network.yml
+    - backup.yml
+    - certificate.yml
+    - systemd.yml
+
+- name: Install Alertmanager configuration
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/alertmanager/alertmanager.yml"
+    dest: "{{ appdata }}/alertmanager/alertmanager.yml"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0640"
+
+- name: Install Grafana provisioning
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/grafana/provisioning/{{ item }}"
+    dest: "{{ appdata }}/grafana/provisioning/{{ item }}"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0640"
+  loop:
+    - datasources/prometheus.yml
+    - dashboards/dashboards.yml
+
+- name: Install Grafana dashboards
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/grafana/dashboards/homelab-overview.json"
+    dest: "{{ appdata }}/grafana/dashboards/homelab-overview.json"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0640"
+
+- name: Install blackbox exporter configuration
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/blackbox/blackbox.yml"
+    dest: /etc/blackbox_exporter/blackbox.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart blackbox
+
+- name: Install Restic exclude list
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/restic/excludes.txt"
+    dest: /etc/restic/excludes.txt
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Install NetworkManager DNS setting
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/network/90-dns.conf"
+    dest: /etc/NetworkManager/conf.d/90-dns.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload NetworkManager
+
+- name: Install resolved split-DNS defaults
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/network/resolved-90-homelab.conf"
+    dest: /etc/systemd/resolved.conf.d/90-homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart resolved
+
+- name: Install DNS dispatcher
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/network/90-homelab-dns"
+    dest: /etc/NetworkManager/dispatcher.d/90-homelab-dns
+    owner: root
+    group: root
+    mode: "0755"
+  notify: reload NetworkManager
+
+- name: Require host-provided secret environment files
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  register: secret_env_files
+  loop:
+    - /etc/caddy/env
+    - /etc/cloudflared/cloudflared.env
+
+- name: Fail when secret environment files are missing
+  ansible.builtin.assert:
+    that: item.stat.exists
+    fail_msg: "Create /etc/caddy/env and /etc/cloudflared/cloudflared.env manually (see configs/README.md)."
+    quiet: true
+  loop: "{{ secret_env_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"

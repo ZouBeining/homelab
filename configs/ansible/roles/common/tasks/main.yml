@@ -1,0 +1,41 @@
+---
+- name: Install required packages
+  ansible.builtin.package:
+    name: "{{ required_packages }}"
+    state: present
+
+- name: Install sysctl hardening
+  ansible.builtin.copy:
+    src: "{{ homelab_repo_root }}/config/etc/sysctl.d/90-homelab.conf"
+    dest: /etc/sysctl.d/90-homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload sysctl
+
+- name: Install journald limits
+  ansible.builtin.copy:
+    src: "{{ homelab_repo_root }}/config/etc/systemd/journald.conf.d/10-homelab.conf"
+    dest: /etc/systemd/journald.conf.d/10-homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart journald
+
+- name: Install logind lid policy
+  ansible.builtin.copy:
+    src: "{{ homelab_repo_root }}/config/etc/systemd/logind.conf.d/10-homelab.conf"
+    dest: /etc/systemd/logind.conf.d/10-homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart logind
+
+- name: Install SSH hardening fragment
+  ansible.builtin.copy:
+    src: "{{ homelab_repo_root }}/config/etc/ssh/sshd_config.d/10-hardening.conf"
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: validate and reload sshd

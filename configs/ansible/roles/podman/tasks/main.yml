@@ -1,0 +1,55 @@
+---
+- name: Create container storage roots
+  ansible.builtin.file:
+    path: "{{ containers }}/storage/{{ item.name }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "0700"
+  loop:
+    - { name: "{{ podman_user }}", owner: "{{ podman_user }}" }
+    - { name: "{{ vaultwarden_user }}", owner: "{{ vaultwarden_user }}" }
+    - { name: rootful, owner: root }
+
+- name: Create rootless container config directories
+  ansible.builtin.file:
+    path: "/home/{{ item }}/.config/containers"
+    state: directory
+    owner: "{{ item }}"
+    group: "{{ item }}"
+    mode: "0700"
+  loop:
+    - "{{ podman_user }}"
+    - "{{ vaultwarden_user }}"
+
+- name: Install rootless storage.conf for the podman account
+  ansible.builtin.copy:
+    dest: "/home/{{ podman_user }}/.config/containers/storage.conf"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0600"
+    content: |
+      [storage]
+      driver = "overlay"
+      graphroot = "{{ containers }}/storage/{{ podman_user }}"
+      runroot = "/run/user/{{ podman_uid }}/containers"
+
+- name: Install rootless storage.conf for the vaultwarden account
+  ansible.builtin.copy:
+    dest: "/home/{{ vaultwarden_user }}/.config/containers/storage.conf"
+    owner: "{{ vaultwarden_user }}"
+    group: "{{ vaultwarden_user }}"
+    mode: "0600"
+    content: |
+      [storage]
+      driver = "overlay"
+      graphroot = "{{ containers }}/storage/{{ vaultwarden_user }}"
+      runroot = "/run/user/{{ vaultwarden_uid }}/containers"
+
+- name: Ensure render directory exists
+  ansible.builtin.file:
+    path: "{{ homelab_render_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
