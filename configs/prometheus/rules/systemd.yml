@@ -1,0 +1,22 @@
+# Unit failures for the critical services. systemd-exporter metric names must be
+# confirmed from its /metrics endpoint (docs/verification.md U17).
+groups:
+  - name: systemd
+    rules:
+      - alert: CriticalUnitFailed
+        expr: systemd_unit_state{state="failed",name=~"(caddy|cloudflared|technitium|postgres|nextcloud|paperless-ngx|vaultwarden)\\.service"} == 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical unit failed: {{ $labels.name }}"
+          description: "The unit is in the failed state; inspect its logs and dependencies."
+
+      - alert: UnitFlapping
+        expr: changes(systemd_unit_state{state="active"}[30m]) > 4
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Unit is flapping: {{ $labels.name }}"
+          description: "Repeated active/inactive transitions indicate a restart loop."

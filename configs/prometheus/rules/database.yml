@@ -1,0 +1,29 @@
+groups:
+  - name: database
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL exporter cannot reach the database"
+          description: "One or both PostgreSQL instances are unreachable."
+
+      - alert: PostgresConnectionsHigh
+        expr: sum(pg_stat_database_numbackends) > 50
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL connection count above 50"
+          description: "Approaching max_connections=60; find the leaking client."
+
+      - alert: PostgresDatabaseLarge
+        expr: pg_database_size_bytes > 20e9
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "A PostgreSQL database exceeds 20 GB"
+          description: "Review growth and /sda capacity."

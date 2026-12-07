@@ -1,0 +1,30 @@
+# Backup freshness and result, from node-exporter's textfile collector.
+groups:
+  - name: backup
+    rules:
+      - alert: BackupMissed
+        expr: time() - homelab_backup_last_success_timestamp_seconds > 8*24*3600
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "No successful backup for more than 8 days"
+          description: "The cold disk may be absent or the backup job failing."
+
+      - alert: BackupFailed
+        expr: homelab_backup_exit_code != 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The last backup run failed"
+          description: "Inspect restic-backup.service logs; do not mark the day as backed up."
+
+      - alert: RestoreDrillOverdue
+        expr: time() - homelab_restore_drill_last_success_timestamp_seconds > 45*24*3600
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "No restore drill recorded for 45 days"
+          description: "A backup is not verified until a restore drill succeeds."

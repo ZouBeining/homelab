@@ -1,0 +1,52 @@
+# /sda/appdata/alertmanager/alertmanager.yml
+# Rendered from this template. Secret values are files under /run/secrets.
+# Validate: amtool check-config alertmanager.yml
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: email-telegram
+  group_by: [alertname, severity, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 6h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: email-telegram
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 1h
+    - matchers: ['severity="warning"']
+      receiver: email-telegram
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 6h
+    - matchers: ['severity="info"']
+      receiver: "null"
+
+inhibit_rules:
+  - source_matchers: ['severity="critical"']
+    target_matchers: ['severity="warning"']
+    equal: [alertname, instance]
+  - source_matchers: ['alertname="DiskSpaceCritical"']
+    target_matchers: ['alertname="DiskSpaceLow"']
+    equal: [instance, mountpoint]
+
+receivers:
+  - name: email-telegram
+    email_configs:
+      - to: '${ALERT_EMAIL}'
+        from: 'alerts@${NOTIFY_DOMAIN}'
+        smarthost: 'smtp.mx.cloudflare.net:465'
+        auth_username: 'api_token'
+        auth_password_file: /run/secrets/alertmanager-smtp
+        require_tls: true
+        send_resolved: true
+    telegram_configs:
+      - bot_token_file: /run/secrets/telegram-bot
+        chat_id_file: /run/secrets/telegram-chat
+        parse_mode: HTML
+        send_resolved: true
+
+  - name: "null"

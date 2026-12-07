@@ -1,0 +1,39 @@
+# Host availability and pressure. Thresholds are initial Advice; tune with data.
+groups:
+  - name: host
+    rules:
+      - alert: HostDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HomeLab host is unreachable"
+          description: "The host has been down for 2 minutes."
+
+      - alert: HighCpuPressure
+        expr: rate(node_pressure_cpu_waiting_seconds_total[5m]) > 0.3
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU pressure above 30%"
+          description: "Tasks are waiting on CPU; investigate load and container limits."
+
+      - alert: HighMemoryPressure
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Available memory below 10%"
+          description: "The 8 GB host is under memory pressure; check OOM kills and limits."
+
+      - alert: HighLoad
+        expr: node_load5 > 4
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Load average above 4"
+          description: "Sustained load above the practical core budget; identify the consumer."

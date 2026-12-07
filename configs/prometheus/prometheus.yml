@@ -1,0 +1,91 @@
+# /sda/appdata/prometheus/config/prometheus.yml
+# Rendered from this template. All targets are loopback or container service
+# names; nothing is scraped from the Internet.
+
+global:
+  scrape_interval: 30s
+  scrape_timeout: 10s
+  evaluation_interval: 30s
+  external_labels:
+    host: homelab
+    environment: home
+
+rule_files:
+  - /etc/prometheus/rules/host.yml
+  - /etc/prometheus/rules/storage.yml
+  - /etc/prometheus/rules/container.yml
+  - /etc/prometheus/rules/database.yml
+  - /etc/prometheus/rules/network.yml
+  - /etc/prometheus/rules/backup.yml
+  - /etc/prometheus/rules/certificate.yml
+  - /etc/prometheus/rules/systemd.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+      timeout: 10s
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ["${LAN_SERVER_IP}:9100"]
+        labels:
+          instance: homelab
+
+  - job_name: systemd
+    static_configs:
+      - targets: ["${LAN_SERVER_IP}:9558"]
+
+  - job_name: smartctl
+    static_configs:
+      - targets: ["${LAN_SERVER_IP}:9633"]
+
+  - job_name: podman
+    static_configs:
+      - targets: ["${LAN_SERVER_IP}:9882"]
+
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  # HTTPS probes: availability, latency and certificate expiry.
+  - job_name: blackbox-http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - https://vaultwarden.${DOMAIN}
+          - https://nextcloud.${DOMAIN}
+          - https://jellyfin.${DOMAIN}
+          - https://paperless.${DOMAIN}
+          - https://grafana.${DOMAIN}
+          - https://technitium.${DOMAIN}
+          - https://bentopdf.${DOMAIN}
+        labels:
+          probe_kind: https
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: ${LAN_SERVER_IP}:9115
+
+  # DNS probe against Technitium (LAN resolver).
+  - job_name: blackbox-dns
+    metrics_path: /probe
+    params:
+      module: [dns_udp]
+    static_configs:
+      - targets: ["${LAN_SERVER_IP}"]
+        labels:
+          probe_kind: dns
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: ${LAN_SERVER_IP}:9115
