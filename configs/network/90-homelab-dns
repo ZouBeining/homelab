@@ -1,0 +1,12 @@
+#!/bin/sh
+# /etc/NetworkManager/dispatcher.d/90-homelab-dns
+# Send only the internal domains to Technitium; keep external DNS for the rest.
+# Installed root:root 0755. Values are rendered from configs/env.example.
+set -eu
+
+IFACE="$1"
+ACTION="$2"
+[ "$ACTION" = "up" ] || exit 0
+
+resolvectl dns "$IFACE" "${LAN_SERVER_IP}"
+resolvectl domain "$IFACE" "~${DOMAIN}" "~home.arpa"
