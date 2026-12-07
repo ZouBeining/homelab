@@ -1,0 +1,40 @@
+# Valkey cache dedicated to Nextcloud. Never shared with Paperless.
+[Unit]
+Description=nextcloud-cache (Valkey cache for Nextcloud)
+
+
+RequiresMountsFor=/sda/appdata/nextcloud-cache
+
+[Container]
+ContainerName=nextcloud-cache
+Image=valkey/valkey:${VALKEY_TAG}-alpine
+Network=backend-network
+Entrypoint=/bin/sh
+Exec=/usr/local/bin/valkey-start.sh
+Volume=/sda/appdata/nextcloud-cache:/data:rw
+Volume=/sda/appdata/nextcloud-cache/valkey-start.sh:/usr/local/bin/valkey-start.sh:ro
+Volume=/sda/appdata/nextcloud-cache/valkey-healthcheck.sh:/usr/local/bin/valkey-healthcheck.sh:ro
+Environment=VALKEY_SECRET=nextcloud-valkey
+Environment=VALKEY_MAXMEMORY=96mb
+Secret=nextcloud-valkey,type=mount,target=/run/secrets/nextcloud-valkey
+HealthCmd=/bin/sh /usr/local/bin/valkey-healthcheck.sh nextcloud-valkey
+HealthInterval=15s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=10s
+HealthOnFailure=restart
+LogDriver=journald
+LogOpt=tag=nextcloud-cache
+
+PidsLimit=64
+[Service]
+Restart=always
+RestartSec=3s
+MemoryMax=128M
+MemoryHigh=112M
+CPUQuota=50%
+
+[Install]
+WantedBy=default.target
+
+
