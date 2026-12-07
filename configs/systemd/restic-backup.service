@@ -1,0 +1,49 @@
+# /etc/systemd/system/restic-backup.service
+#
+# Weekly logical database dump followed by a Restic snapshot of configuration,
+# appdata and user data. The first ExecStartPre fails closed when the cold disk
+# is not mounted with the expected ext4 filesystem, so no backup can silently
+# fall back to the system disk or /sda.
+[Unit]
+Description=Restic backup to the cold backup disk
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Environment=RESTIC_CACHE_DIR=/sda/backups/restic-cache
+ExecStartPre=/usr/bin/findmnt --mountpoint ${COLD_BACKUP_MOUNTPOINT} --fstype ext4 --source UUID=${COLD_BACKUP_UUID}
+ExecStartPre=/usr/bin/bash -c 'test "$(df --output=avail -BG ${COLD_BACKUP_MOUNTPOINT} | tail -1 | tr -dc 0-9)" -ge ${BACKUP_MIN_FREE_GB}'
+ExecStartPre=/usr/bin/install -d -m 0750 -o podman -g podman /sda/backups/shared
+ExecStartPre=/usr/bin/install -d -m 0750 -o vaultwarden -g vaultwarden /sda/backups/vaultwarden
+ExecStartPre=/usr/bin/install -d -m 0750 -o root -g root /sda/backups/restic-cache
+ExecStart=/usr/bin/runuser -u podman -- /usr/bin/env XDG_RUNTIME_DIR=/run/user/${PODMAN_UID} /usr/bin/podman exec postgres pg_dumpall -U postgres --file=/backups/postgres.sql
+ExecStart=/usr/bin/runuser -u podman -- /usr/bin/env XDG_RUNTIME_DIR=/run/user/${PODMAN_UID} /usr/bin/podman exec postgres pg_dump -U postgres -Fc -f /backups/nextcloud.dump nextcloud
+ExecStart=/usr/bin/runuser -u podman -- /usr/bin/env XDG_RUNTIME_DIR=/run/user/${PODMAN_UID} /usr/bin/podman exec postgres pg_dump -U postgres -Fc -f /backups/paperless.dump paperless
+ExecStart=/usr/bin/runuser -u vaultwarden -- /usr/bin/env XDG_RUNTIME_DIR=/run/user/${VAULTWARDEN_UID} /usr/bin/podman exec vaultwarden-postgres pg_dump -U vaultwarden -Fc -f /backups/vaultwarden.dump vaultwarden
+ExecStart=/usr/bin/restic -r ${RESTIC_REPOSITORY} --password-file /etc/restic/repository-key backup /etc /home/podman/.config/containers/systemd /home/vaultwarden/.config/containers/systemd /sda/appdata /sda/data /sda/backups --exclude-file=/etc/restic/excludes.txt --tag scheduled
+ExecStartPost=/usr/bin/restic -r ${RESTIC_REPOSITORY} --password-file /etc/restic/repository-key check --read-data-subset=1/7
+ExecStartPost=/usr/bin/bash -c 'printf "homelab_backup_last_success_timestamp_seconds %s\nhomelab_backup_exit_code 0\n" "$(date +%s)" > /var/lib/node-exporter/textfile/homelab_backup.prom'
+ExecStartPost=/usr/bin/find /sda/backups/shared /sda/backups/vaultwarden -type f -delete
+ExecStopPost=/usr/bin/bash -c 'if [ "${EXIT_STATUS}" != "0" ]; then printf "homelab_backup_exit_code %s\n" "${EXIT_STATUS}" > /var/lib/node-exporter/textfile/homelab_backup.prom; fi'
+TimeoutStartSec=6h
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=CAP_CHOWN CAP_SETUID CAP_SETGID CAP_DAC_OVERRIDE CAP_FOWNER
+ReadWritePaths=${COLD_BACKUP_MOUNTPOINT} /sda/backups /var/lib/node-exporter/textfile
+
+[Install]
+WantedBy=multi-user.target

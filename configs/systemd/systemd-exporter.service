@@ -1,0 +1,30 @@
+# /etc/systemd/system/systemd-exporter.service
+# Needs read access to the systemd D-Bus. If the dedicated account is refused,
+# record the fact and use the documented root fallback (a reviewed change),
+# not a broad D-Bus policy.
+[Unit]
+Description=systemd-exporter (systemd unit state for Prometheus)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=systemd-exporter
+Group=systemd-exporter
+ExecStart=/usr/bin/systemd_exporter --web.listen-address=${LAN_SERVER_IP}:9558
+Restart=on-failure
+RestartSec=5s
+MemoryMax=64M
+TasksMax=64
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
+

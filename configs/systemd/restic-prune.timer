@@ -1,0 +1,11 @@
+[Unit]
+Description=Monthly Restic retention and repository check
+
+[Timer]
+OnCalendar=*-*-1 04:30:00
+Persistent=true
+RandomizedDelaySec=30m
+Unit=restic-prune.service
+
+[Install]
+WantedBy=timers.target

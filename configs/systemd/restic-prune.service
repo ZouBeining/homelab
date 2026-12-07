@@ -1,0 +1,23 @@
+[Unit]
+Description=Restic forget/prune/check on the cold backup repository
+After=network-online.target
+ConditionPathIsMountPoint=${COLD_BACKUP_MOUNTPOINT}
+
+[Service]
+Type=oneshot
+User=root
+Environment=RESTIC_CACHE_DIR=/sda/backups/restic-cache
+ExecStartPre=/usr/bin/findmnt --mountpoint ${COLD_BACKUP_MOUNTPOINT} --fstype ext4 --source /dev/disk/by-uuid/${COLD_BACKUP_UUID}
+ExecStart=/usr/bin/restic -r ${RESTIC_REPOSITORY} --password-file /etc/restic/repository-key forget --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --keep-yearly 1 --prune
+ExecStartPost=/usr/bin/restic -r ${RESTIC_REPOSITORY} --password-file /etc/restic/repository-key check --read-data-subset=1/7
+TimeoutStartSec=6h
+Nice=10
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+ReadWritePaths=${COLD_BACKUP_MOUNTPOINT} /sda/backups/restic-cache

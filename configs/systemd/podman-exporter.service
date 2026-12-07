@@ -1,0 +1,36 @@
+# /etc/systemd/system/podman-exporter.service
+# The Podman API socket grants control over the user's containers; a read-only
+# bind mount is NOT a read-only API. The account is limited to the `podman`
+# rootless user, and the exporter is bound to the LAN address and firewalled to
+# the monitoring subnet. This trade-off is documented in docs/MONITORING.md.
+#
+# The binary comes from the official containers/prometheus-podman-exporter
+# release (record source/version in docs/VERIFICATION.md).
+[Unit]
+Description=podman_exporter (container metrics for Prometheus)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=${PODMAN_UID}
+Group=${PODMAN_GID}
+Environment=CONTAINER_HOST=unix:///run/user/${PODMAN_UID}/podman/podman.sock
+ExecStart=/usr/local/bin/podman-exporter --web.listen-address=${LAN_SERVER_IP}:9882
+Restart=on-failure
+RestartSec=5s
+MemoryMax=128M
+TasksMax=64
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadOnlyPaths=/run/user/${PODMAN_UID}/podman
+
+[Install]
+WantedBy=multi-user.target
+
