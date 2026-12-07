@@ -1,0 +1,10 @@
+# monitoring-network: Prometheus, Grafana, Alertmanager and postgres_exporter.
+# Native exporters stay on the host and are reached through ${LAN_SERVER_IP};
+# firewalld allows only this subnet to their ports.
+[Unit]
+Description=monitoring network (Prometheus, Grafana, Alertmanager, postgres_exporter)
+
+[Network]
+NetworkName=monitoring-network
+Driver=bridge
+Subnet=${MONITORING_SUBNET}

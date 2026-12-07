@@ -1,0 +1,46 @@
+# Grafana: dashboards over the Prometheus datasource.
+# Attached to monitoring-network; Caddy reaches the loopback-published port.
+[Unit]
+Description=grafana (dashboards for the homelab metrics)
+Wants=network-online.target prometheus.service
+After=network-online.target prometheus.service
+
+RequiresMountsFor=/sda/appdata/grafana
+
+[Container]
+ContainerName=grafana
+Image=grafana/grafana:${GRAFANA_TAG}
+Network=monitoring-network
+PublishPort=127.0.0.1:13000:3000
+Volume=/sda/appdata/grafana/data:/var/lib/grafana:rw
+Volume=/sda/appdata/grafana/provisioning:/etc/grafana/provisioning:ro
+Volume=/sda/appdata/grafana/dashboards:/etc/grafana/dashboards:ro
+Environment=GF_SERVER_HTTP_ADDR=0.0.0.0
+Environment=GF_SERVER_HTTP_PORT=3000
+Environment=GF_SERVER_ROOT_URL=https://grafana.${DOMAIN}
+Environment=GF_SERVER_DOMAIN=grafana.${DOMAIN}
+Environment=GF_SECURITY_ADMIN_USER=admin
+Environment=GF_SECURITY_ADMIN_PASSWORD__FILE=/run/secrets/grafana-admin
+Environment=GF_SECURITY_SECRET_KEY__FILE=/run/secrets/grafana-secret-key
+Environment=GF_USERS_ALLOW_SIGN_UP=false
+Environment=GF_AUTH_ANONYMOUS_ENABLED=false
+Environment=GF_ANALYTICS_REPORTING_ENABLED=false
+Environment=GF_ANALYTICS_CHECK_FOR_UPDATES=false
+Environment=GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+Secret=grafana-admin,type=mount,target=/run/secrets/grafana-admin
+Secret=grafana-secret-key,type=mount,target=/run/secrets/grafana-secret-key
+LogDriver=journald
+LogOpt=tag=grafana
+
+PidsLimit=256
+[Service]
+Restart=always
+RestartSec=5s
+MemoryMax=256M
+MemoryHigh=224M
+CPUQuota=50%
+
+[Install]
+WantedBy=default.target
+
+

@@ -1,0 +1,41 @@
+# Prometheus: metrics collection, retention and rule evaluation.
+# Attached to monitoring-network (decision C8). Native exporters listen on the
+# host's LAN address; firewalld allows only this subnet to reach them.
+# The host-mapped port is loopback-only, for SSH-tunnel debugging.
+[Unit]
+Description=prometheus (metrics collection and alert rule evaluation)
+Wants=network-online.target
+After=network-online.target
+
+RequiresMountsFor=/sda/appdata/prometheus
+
+[Container]
+ContainerName=prometheus
+Image=prom/prometheus:${PROMETHEUS_TAG}
+Network=monitoring-network
+PublishPort=127.0.0.1:19090:9090
+Volume=/sda/appdata/prometheus/config:/etc/prometheus:ro
+Volume=/sda/appdata/prometheus/data:/prometheus:rw
+Exec=--config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=${PROMETHEUS_RETENTION_TIME} --storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE} --web.listen-address=0.0.0.0:9090 --web.enable-lifecycle --storage.tsdb.wal-compression
+# The prom image provides wget; verify before relying on this check.
+HealthCmd=/bin/wget -q -O /dev/null http://127.0.0.1:9090/-/ready
+HealthInterval=30s
+HealthTimeout=10s
+HealthRetries=5
+HealthStartPeriod=60s
+HealthOnFailure=restart
+LogDriver=journald
+LogOpt=tag=prometheus
+
+PidsLimit=256
+[Service]
+Restart=always
+RestartSec=5s
+MemoryMax=768M
+MemoryHigh=700M
+CPUQuota=100%
+
+[Install]
+WantedBy=default.target
+
+
