@@ -1,0 +1,46 @@
+# Isolated PostgreSQL for Vaultwarden only.
+# Never shared with the podman user's cluster, network or secrets.
+[Unit]
+Description=vaultwarden-postgres (isolated PostgreSQL for Vaultwarden)
+Wants=network-online.target
+After=network-online.target
+
+RequiresMountsFor=/sda/appdata/vaultwarden/postgres /sda/backups/vaultwarden
+
+[Container]
+ContainerName=vaultwarden-postgres
+Image=postgres:${POSTGRES_TAG}
+Network=vaultwarden-network
+Volume=/sda/appdata/vaultwarden/postgres:/var/lib/postgresql/data:rw
+Volume=/sda/appdata/vaultwarden/postgres/provision.sql:/docker-entrypoint-initdb.d/10-provision.sql:ro
+Volume=/sda/backups/vaultwarden:/backups:rw
+Environment=POSTGRES_DB=postgres
+Environment=POSTGRES_USER=postgres
+Environment=POSTGRES_PASSWORD_FILE=/run/secrets/vaultwarden-postgres-admin
+Environment="POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale=C.UTF-8"
+Environment=PGDATA=/var/lib/postgresql/data/pgdata
+Exec=postgres -c shared_buffers=64MB -c work_mem=4MB -c maintenance_work_mem=32MB -c max_connections=20
+Secret=vaultwarden-postgres-admin,type=mount,target=/run/secrets/vaultwarden-postgres-admin
+Secret=vaultwarden-postgres,type=mount,target=/run/secrets/vaultwarden-postgres
+HealthCmd=pg_isready -U postgres -d postgres
+HealthInterval=15s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=60s
+HealthOnFailure=restart
+LogDriver=journald
+LogOpt=tag=vaultwarden-postgres
+
+PidsLimit=128
+[Service]
+Restart=always
+RestartSec=5s
+TimeoutStartSec=180
+MemoryMax=256M
+MemoryHigh=224M
+CPUQuota=100%
+
+[Install]
+WantedBy=default.target
+
+

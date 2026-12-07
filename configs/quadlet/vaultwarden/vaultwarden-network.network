@@ -1,0 +1,8 @@
+# Isolated network for Vaultwarden and its dedicated PostgreSQL.
+# Never shared with the podman user's backend network.
+[Unit]
+Description=vaultwarden network (isolated Vaultwarden stack)
+
+[Network]
+NetworkName=vaultwarden-network
+Driver=bridge

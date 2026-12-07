@@ -1,0 +1,55 @@
+# Vaultwarden: Bitwarden-compatible password vault.
+# Registration is closed; the admin page is disabled by NOT setting ADMIN_TOKEN.
+[Unit]
+Description=vaultwarden (self-hosted password vault server)
+Wants=network-online.target
+After=network-online.target vaultwarden-postgres.service
+Requires=vaultwarden-postgres.service
+RequiresMountsFor=/sda/appdata/vaultwarden/data
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Container]
+ContainerName=vaultwarden
+Image=vaultwarden/server:${VAULTWARDEN_TAG}
+PublishPort=127.0.0.1:18081:8080
+Network=vaultwarden-network
+Volume=/sda/appdata/vaultwarden/data:/data:rw
+Environment=DOMAIN=https://vaultwarden.${DOMAIN}
+Environment=ROCKET_PORT=8080
+Environment=ROCKET_ADDRESS=0.0.0.0
+Environment=DATABASE_URL_FILE=/run/secrets/vaultwarden-postgres-url
+Environment=SIGNUPS_ALLOWED=false
+Environment=INVITATIONS_ALLOWED=false
+Environment=WEB_VAULT_ENABLED=true
+Environment=SMTP_HOST=smtp.mx.cloudflare.net
+Environment=SMTP_PORT=465
+Environment=SMTP_SECURITY=force_tls
+Environment=SMTP_AUTH_MECHANISM=Plain
+Environment=SMTP_USERNAME=api_token
+Environment=SMTP_FROM=vaultwarden@${NOTIFY_DOMAIN}
+Environment=SMTP_PASSWORD_FILE=/run/secrets/vaultwarden-smtp
+Environment=SHOW_PASSWORD_HINT=false
+Secret=vaultwarden-postgres-url,type=mount,target=/run/secrets/vaultwarden-postgres-url
+Secret=vaultwarden-smtp,type=mount,target=/run/secrets/vaultwarden-smtp
+HealthCmd=/usr/bin/curl -fsS http://127.0.0.1:8080/alive
+HealthInterval=30s
+HealthTimeout=10s
+HealthRetries=5
+HealthStartPeriod=60s
+HealthOnFailure=restart
+LogDriver=journald
+LogOpt=tag=vaultwarden
+
+PidsLimit=256
+[Service]
+Restart=always
+RestartSec=10s
+TimeoutStartSec=300
+MemoryMax=256M
+MemoryHigh=224M
+CPUQuota=100%
+
+[Install]
+WantedBy=default.target
+
