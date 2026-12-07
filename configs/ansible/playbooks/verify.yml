@@ -1,0 +1,34 @@
+---
+- name: Read-only verification
+  hosts: homelab
+  become: false
+  tasks:
+    - name: Check /sda mount
+      ansible.builtin.command:
+        argv: [findmnt, -n, -o, "UUID,FSTYPE", --target, /sda]
+      register: sda
+      changed_when: false
+
+    - name: Show data disk identity
+      ansible.builtin.debug:
+        var: sda.stdout
+
+    - name: Check failed units
+      ansible.builtin.command:
+        argv: [systemctl, --failed, --no-legend]
+      register: failed
+      changed_when: false
+      failed_when: false
+
+    - name: Report failed units
+      ansible.builtin.debug:
+        var: failed.stdout_lines
+
+    - name: List listeners
+      ansible.builtin.shell: ss -lntup
+      register: listeners
+      changed_when: false
+
+    - name: Show listeners
+      ansible.builtin.debug:
+        var: listeners.stdout_lines

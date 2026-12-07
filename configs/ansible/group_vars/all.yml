@@ -1,0 +1,57 @@
+# Non-secret defaults only. Real values come from /sda/appdata/homelab.env and
+# the rendered tree; never put a password or token in this file.
+homelab_root: /sda
+homelab_env_file: /sda/appdata/homelab.env
+homelab_render_dir: /sda/appdata/render
+homelab_repo_root: "{{ playbook_dir }}/../.."
+
+podman_user: podman
+vaultwarden_user: vaultwarden
+network_user: network
+network_gid: "{{ (homelab_accounts | selectattr('name', 'equalto', network_user) | list | first).gid }}"
+
+# The application service key used for units, directories and secrets.
+app_service: "nextcloud"
+
+# Resolved from the account decisions in host_vars/homelab.yml.
+podman_uid: "{{ (homelab_accounts | selectattr('name', 'equalto', podman_user) | list | first).uid }}"
+vaultwarden_uid: "{{ (homelab_accounts | selectattr('name', 'equalto', vaultwarden_user) | list | first).uid }}"
+
+podman_quadlet_dir: "/home/{{ podman_user }}/.config/containers/systemd"
+vaultwarden_quadlet_dir: "/home/{{ vaultwarden_user }}/.config/containers/systemd"
+rootful_quadlet_dir: /etc/containers/systemd
+
+appdata: "{{ homelab_root }}/appdata"
+datadir: "{{ homelab_root }}/data"
+containers: "{{ homelab_root }}/containers"
+
+homelab_appdata_dirs:
+  - "{{ app_service }}"
+  - "{{ app_service }}-cache"
+  - paperless-ngx
+  - paperless-cache
+  - jellyfin
+  - bentopdf
+  - postgres
+  - prometheus
+  - alertmanager
+  - grafana
+  - ntfy
+
+homelab_data_dirs:
+  - "{{ app_service }}"
+  - jellyfin
+  - paperless-ngx
+
+required_packages:
+  - podman
+  - caddy
+  - cloudflared
+  - firewalld
+  - snapper
+  - snap-pac
+  - grub-btrfs
+  - restic
+  - btrfs-progs
+  - smartmontools
+  - lm_sensors

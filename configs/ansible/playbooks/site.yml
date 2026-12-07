@@ -1,0 +1,42 @@
+---
+# Ordered entry point. Run with --check --diff first; see docs/OPERATIONS.md §1.
+- name: Preflight assertions
+  hosts: homelab
+  gather_facts: true
+  tasks:
+    - name: Refuse to run with placeholder values
+      ansible.builtin.assert:
+        that:
+          - homelab_expected_sda_uuid != 'REPLACE_ME'
+          - homelab_expected_sdb_uuid != 'REPLACE_ME'
+          - homelab_accounts | selectattr('uid', 'equalto', 'REPLACE_ME') | list | length == 0
+        fail_msg: "Fill host_vars/homelab.yml and docs/PREPARE.md before running."
+        quiet: true
+
+    - name: Verify /sda is the expected ext4 data disk
+      ansible.builtin.command:
+        argv: [findmnt, -n, -o, "UUID,FSTYPE", --target, /sda]
+      register: sda_mount
+      changed_when: false
+
+    - name: Assert the data disk identity
+      ansible.builtin.assert:
+        that:
+          - homelab_expected_sda_uuid in sda_mount.stdout
+          - homelab_expected_sda_fstype in sda_mount.stdout
+        fail_msg: "/sda does not match the recorded UUID/filesystem; stop."
+        quiet: true
+
+- name: Host baseline and accounts
+  hosts: homelab
+  become: true
+  roles:
+    - common
+    - accounts
+    - podman
+
+- name: Deploy rendered container units
+  hosts: homelab
+  become: true
+  roles:
+    - quadlet

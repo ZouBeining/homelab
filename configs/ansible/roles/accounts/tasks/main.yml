@@ -1,0 +1,59 @@
+---
+- name: Create service groups
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid }}"
+    system: true
+  loop: "{{ homelab_accounts }}"
+
+- name: Create service accounts
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    uid: "{{ item.uid }}"
+    group: "{{ item.name }}"
+    system: true
+    create_home: true
+    shell: /usr/sbin/nologin
+  loop: "{{ homelab_accounts }}"
+
+- name: Read subordinate ID ranges
+  ansible.builtin.command: grep -E '^(podman|vaultwarden):' /etc/subuid /etc/subgid
+  register: subids
+  changed_when: false
+  failed_when: false
+
+- name: Report subordinate ID state
+  ansible.builtin.debug:
+    var: subids.stdout_lines
+
+- name: Enable linger for rootless accounts
+  ansible.builtin.command: "loginctl enable-linger {{ item.name }}"
+  loop: "{{ homelab_accounts }}"
+  when: item.name in ['podman', 'vaultwarden']
+  changed_when: false
+
+- name: Create appdata directory tree
+  ansible.builtin.file:
+    path: "{{ appdata }}/{{ item }}"
+    state: directory
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0750"
+  loop: "{{ homelab_appdata_dirs }}"
+
+- name: Create data directory tree
+  ansible.builtin.file:
+    path: "{{ datadir }}/{{ item }}"
+    state: directory
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0750"
+  loop: "{{ homelab_data_dirs }}"
+
+- name: Create Vaultwarden appdata with its own owner
+  ansible.builtin.file:
+    path: "{{ appdata }}/vaultwarden"
+    state: directory
+    owner: "{{ vaultwarden_user }}"
+    group: "{{ vaultwarden_user }}"
+    mode: "0700"

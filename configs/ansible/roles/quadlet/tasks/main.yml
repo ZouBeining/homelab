@@ -1,0 +1,100 @@
+---
+- name: Require the rendered tree
+  ansible.builtin.stat:
+    path: "{{ homelab_render_dir }}/quadlet"
+  register: rendered_quadlet
+
+- name: Fail when configs were not rendered
+  ansible.builtin.assert:
+    that: rendered_quadlet.stat.isdir | default(false)
+    fail_msg: "Render the configs into {{ homelab_render_dir }} first (see docs/PODMAN.md)."
+    quiet: true
+
+- name: Find rendered rootless Quadlet units
+  ansible.builtin.find:
+    paths: "{{ homelab_render_dir }}/quadlet/podman"
+    patterns: ["*.container", "*.network"]
+  register: podman_units
+
+- name: Install rootless Quadlet units
+  ansible.builtin.copy:
+    src: "{{ item.path }}"
+    dest: "{{ podman_quadlet_dir }}/{{ item.path | basename }}"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0644"
+    remote_src: true
+  loop: "{{ podman_units.files }}"
+  notify: reload rootless quadlets
+
+- name: Find rendered Vaultwarden Quadlet units
+  ansible.builtin.find:
+    paths: "{{ homelab_render_dir }}/quadlet/vaultwarden"
+    patterns: ["*.container", "*.network"]
+  register: vw_units
+
+- name: Install Vaultwarden Quadlet units
+  ansible.builtin.copy:
+    src: "{{ item.path }}"
+    dest: "{{ vaultwarden_quadlet_dir }}/{{ item.path | basename }}"
+    owner: "{{ vaultwarden_user }}"
+    group: "{{ vaultwarden_user }}"
+    mode: "0644"
+    remote_src: true
+  loop: "{{ vw_units.files }}"
+  notify: reload vaultwarden quadlets
+
+- name: Find rendered rootful Quadlet units
+  ansible.builtin.find:
+    paths: "{{ homelab_render_dir }}/quadlet/rootful"
+    patterns: ["*.container", "*.network"]
+  register: root_units
+
+- name: Install rootful Quadlet units
+  ansible.builtin.copy:
+    src: "{{ item.path }}"
+    dest: "{{ rootful_quadlet_dir }}/{{ item.path | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+    remote_src: true
+  loop: "{{ root_units.files }}"
+  notify: reload rootful quadlets
+
+- name: Create PostgreSQL provisioning directory
+  ansible.builtin.file:
+    path: "{{ appdata }}/postgres"
+    state: directory
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0750"
+
+- name: Install PostgreSQL provisioning SQL
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/quadlet/podman/postgres-provision.sql"
+    dest: "{{ appdata }}/postgres/provision.sql"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0640"
+
+- name: Install Valkey scripts for the Nextcloud cache
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/valkey/{{ item }}"
+    dest: "{{ appdata }}/{{ app_service }}-cache/{{ item }}"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0755"
+  loop:
+    - valkey-start.sh
+    - valkey-healthcheck.sh
+
+- name: Install Valkey scripts for the Paperless cache
+  ansible.builtin.copy:
+    src: "{{ homelab_render_dir }}/valkey/{{ item }}"
+    dest: "{{ appdata }}/paperless-cache/{{ item }}"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_user }}"
+    mode: "0755"
+  loop:
+    - valkey-start.sh
+    - valkey-healthcheck.sh

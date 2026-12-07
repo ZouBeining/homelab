@@ -1,0 +1,17 @@
+---
+- name: reload rootless quadlets
+  ansible.builtin.command: "systemctl --user daemon-reload"
+  become: true
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[podman_user][1] }}"
+
+- name: reload vaultwarden quadlets
+  ansible.builtin.command: "systemctl --user daemon-reload"
+  become: true
+  become_user: "{{ vaultwarden_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[vaultwarden_user][1] }}"
+
+- name: reload rootful quadlets
+  ansible.builtin.command: systemctl daemon-reload
