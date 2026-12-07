@@ -1,0 +1,13 @@
+/sda/appdata/jellyfin/cache
+/sda/appdata/prometheus/data
+/sda/appdata/nextcloud/cache
+/sda/appdata/nextcloud/html/data
+/sda/appdata/postgres/data
+/sda/appdata/vaultwarden/postgres
+/sda/data/*/.Trash-*
+/sda/backups/restic-cache
+/sda/restore-drill
+/var/cache/pacman/pkg
+/var/lib/containers
+/var/log/journal
+/etc/restic
