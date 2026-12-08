@@ -1,9 +1,0 @@
-# ingress-network: established per the baseline, intentionally without members.
-# Caddy is native and reaches containers through 127.0.0.1 published ports, so
-# attaching applications here would only create unnecessary all-to-all access.
-[Unit]
-Description=ingress network (reserved; no members)
-
-[Network]
-NetworkName=ingress-network
-Driver=bridge
