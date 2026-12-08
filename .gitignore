@@ -1,2 +1,29 @@
+# Local working files
 *.tmp
 .trash/
+_ref/
+
+# Secrets and credentials: never commit real values
+*.env
+!env.example
+!*.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.token
+id_rsa*
+id_ed25519*
+homelab.env
+repository-key
+*secret*
+!secrets-manifest.example
+
+# Rendered configuration and runtime data
+render/
+*.rendered
+*.local
+data/
+*.sqlite
+*.db
+*.log
