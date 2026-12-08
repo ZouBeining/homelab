@@ -6,8 +6,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=blackbox-exporter
-Group=blackbox-exporter
+User=exporter
+Group=exporter
 ExecStart=/usr/bin/blackbox_exporter \
   --config.file=/etc/blackbox-exporter/blackbox.yml \
   --web.listen-address=${LAN_SERVER_IP}:9115

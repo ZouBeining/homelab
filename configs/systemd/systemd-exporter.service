@@ -1,7 +1,7 @@
 # /etc/systemd/system/systemd-exporter.service
-# Needs read access to the systemd D-Bus. If the dedicated account is refused,
-# record the fact and use the documented root fallback (a reviewed change),
-# not a broad D-Bus policy.
+# Runs under the shared exporter account (node/systemd/blackbox). Needs read
+# access to the systemd D-Bus. If that is refused, record the fact and use the
+# documented root fallback (a reviewed change), not a broad D-Bus policy.
 [Unit]
 Description=systemd-exporter (systemd unit state for Prometheus)
 After=network-online.target
@@ -9,8 +9,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=systemd-exporter
-Group=systemd-exporter
+User=exporter
+Group=exporter
 ExecStart=/usr/bin/systemd_exporter --web.listen-address=${LAN_SERVER_IP}:9558
 Restart=on-failure
 RestartSec=5s

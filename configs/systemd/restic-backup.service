@@ -24,9 +24,9 @@ ExecStart=/usr/bin/runuser -u podman -- /usr/bin/env XDG_RUNTIME_DIR=/run/user/$
 ExecStart=/usr/bin/runuser -u vaultwarden -- /usr/bin/env XDG_RUNTIME_DIR=/run/user/${VAULTWARDEN_UID} /usr/bin/podman exec vaultwarden-postgres pg_dump -U vaultwarden -Fc -f /backups/vaultwarden.dump vaultwarden
 ExecStart=/usr/bin/restic -r ${RESTIC_REPOSITORY} --password-file /etc/restic/repository-key backup /etc /home/podman/.config/containers/systemd /home/vaultwarden/.config/containers/systemd /sda/appdata /sda/data /sda/backups --exclude-file=/etc/restic/excludes.txt --tag scheduled
 ExecStartPost=/usr/bin/restic -r ${RESTIC_REPOSITORY} --password-file /etc/restic/repository-key check --read-data-subset=1/7
-ExecStartPost=/usr/bin/bash -c 'printf "homelab_backup_last_success_timestamp_seconds %s\nhomelab_backup_exit_code 0\n" "$(date +%s)" > /var/lib/node-exporter/textfile/homelab_backup.prom'
+ExecStartPost=/usr/bin/bash -c 'printf "homelab_backup_last_success_timestamp_seconds %s\nhomelab_backup_exit_code 0\n" "$(date +%s)" > /var/lib/exporter/textfile/homelab_backup.prom'
 ExecStartPost=/usr/bin/find /sda/backups/shared /sda/backups/vaultwarden -type f -delete
-ExecStopPost=/usr/bin/bash -c 'if [ "${EXIT_STATUS}" != "0" ]; then printf "homelab_backup_exit_code %s\n" "${EXIT_STATUS}" > /var/lib/node-exporter/textfile/homelab_backup.prom; fi'
+ExecStopPost=/usr/bin/bash -c 'if [ "${EXIT_STATUS}" != "0" ]; then printf "homelab_backup_exit_code %s\n" "${EXIT_STATUS}" > /var/lib/exporter/textfile/homelab_backup.prom; fi'
 TimeoutStartSec=6h
 Nice=10
 IOSchedulingClass=best-effort
@@ -43,7 +43,7 @@ RestrictAddressFamilies=AF_UNIX AF_NETLINK
 RestrictNamespaces=true
 LockPersonality=true
 CapabilityBoundingSet=CAP_CHOWN CAP_SETUID CAP_SETGID CAP_DAC_OVERRIDE CAP_FOWNER
-ReadWritePaths=${COLD_BACKUP_MOUNTPOINT} /sda/backups /var/lib/node-exporter/textfile
+ReadWritePaths=${COLD_BACKUP_MOUNTPOINT} /sda/backups /var/lib/exporter/textfile
 
 [Install]
 WantedBy=multi-user.target

@@ -8,14 +8,14 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=node-exporter
-Group=node-exporter
-StateDirectory=node-exporter
+User=exporter
+Group=exporter
+StateDirectory=exporter
 StateDirectoryMode=0750
-ExecStartPre=/bin/mkdir -p /var/lib/node-exporter/textfile
+ExecStartPre=/bin/mkdir -p /var/lib/exporter/textfile
 ExecStart=/usr/bin/prometheus-node-exporter \
   --web.listen-address=${LAN_SERVER_IP}:9100 \
-  --collector.textfile.directory=/var/lib/node-exporter/textfile \
+  --collector.textfile.directory=/var/lib/exporter/textfile \
   --collector.hwmon \
   --collector.pressure
 Restart=on-failure
@@ -30,7 +30,7 @@ ProtectHome=true
 ProtectKernelTunables=true
 ProtectControlGroups=true
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
-ReadWritePaths=/var/lib/node-exporter/textfile
+ReadWritePaths=/var/lib/exporter/textfile
 
 [Install]
 WantedBy=multi-user.target
