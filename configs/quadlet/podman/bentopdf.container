@@ -2,6 +2,7 @@
 # Public access must go through Cloudflare Access and Caddy; LAN/Tailscale is
 # direct. The image is stateless; /sda/appdata/bentopdf is reserved for an
 # optional runtime config.json and is not required to boot.
+
 [Unit]
 Description=bentopdf (browser-side PDF toolkit for viewing and converting documents)
 Wants=network-online.target
@@ -10,20 +11,25 @@ RequiresMountsFor=/sda/appdata/bentopdf
 
 [Container]
 ContainerName=bentopdf
-Image=${BENTOPDF_IMAGE}:${BENTOPDF_TAG}
+Image=ghcr.io/alam00000/bentopdf-simple:${BENTOPDF_TAG}
+
 PublishPort=127.0.0.1:18083:8080
+
 Environment=ROBOTS_NOINDEX=true
 Environment=DISABLE_IPV6=true
+
 HealthCmd=/usr/bin/wget --spider -q http://127.0.0.1:8080
 HealthInterval=30s
 HealthTimeout=10s
 HealthRetries=3
 HealthStartPeriod=30s
 HealthOnFailure=restart
+
 LogDriver=journald
 LogOpt=tag=bentopdf
 
 PidsLimit=128
+
 [Service]
 Restart=always
 RestartSec=5s
@@ -33,4 +39,3 @@ CPUQuota=50%
 
 [Install]
 WantedBy=default.target
-

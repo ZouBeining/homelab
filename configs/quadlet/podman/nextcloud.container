@@ -1,5 +1,6 @@
 # Nextcloud: self-hosted file sync and collaboration platform.
 # Code/config and user data are separate bind mounts.
+
 [Unit]
 Description=nextcloud (self-hosted file sync and collaboration platform)
 Wants=network-online.target
@@ -11,11 +12,14 @@ StartLimitBurst=5
 
 [Container]
 ContainerName=nextcloud
-Image=nextcloud:${NEXTCLOUD_TAG}-apache
+Image=nextcloud:${NEXTCLOUD_TAG}
+
 PublishPort=127.0.0.1:18082:80
 Network=backend-network
+
 Volume=/sda/appdata/nextcloud/html:/var/www/html:rw
 Volume=/sda/data/nextcloud:/var/www/html/data:rw
+
 Environment=POSTGRES_HOST=postgres
 Environment=POSTGRES_DB=nextcloud
 Environment=POSTGRES_USER=nextcloud
@@ -39,9 +43,11 @@ Environment=SMTP_NAME=api_token
 Environment=SMTP_PASSWORD_FILE=/run/secrets/nextcloud-smtp
 Environment=MAIL_FROM_ADDRESS=nextcloud@${NOTIFY_DOMAIN}
 Environment=MAIL_DOMAIN=${DOMAIN}
+
 Secret=nextcloud-postgres,type=mount,target=/run/secrets/nextcloud-postgres
 Secret=nextcloud-valkey,type=mount,target=/run/secrets/nextcloud-valkey
 Secret=nextcloud-smtp,type=mount,target=/run/secrets/nextcloud-smtp
+
 # Verify that curl exists in the pinned image before relying on this check.
 HealthCmd=/usr/bin/curl -fsS http://127.0.0.1/status.php
 HealthInterval=30s
@@ -49,10 +55,12 @@ HealthTimeout=10s
 HealthRetries=5
 HealthStartPeriod=120s
 HealthOnFailure=restart
+
 LogDriver=journald
 LogOpt=tag=nextcloud
 
 PidsLimit=512
+
 [Service]
 Restart=always
 RestartSec=10s

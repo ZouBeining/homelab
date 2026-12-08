@@ -7,7 +7,7 @@ RequiresMountsFor=/sda/appdata/paperless-cache
 
 [Container]
 ContainerName=paperless-cache
-Image=valkey/valkey:${VALKEY_TAG}-alpine
+Image=valkey/valkey:${VALKEY_TAG}
 Network=backend-network
 Entrypoint=/bin/sh
 Exec=/usr/local/bin/valkey-start.sh
