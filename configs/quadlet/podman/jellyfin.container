@@ -1,4 +1,5 @@
 # Jellyfin: media server, direct play only. No GPU passthrough or transcoding.
+
 [Unit]
 Description=jellyfin (media library server with direct play)
 Wants=network-online.target
@@ -8,23 +9,29 @@ RequiresMountsFor=/sda/appdata/jellyfin /sda/data/jellyfin
 [Container]
 ContainerName=jellyfin
 Image=jellyfin/jellyfin:${JELLYFIN_TAG}
+
 PublishPort=127.0.0.1:18096:8096
+
 Volume=/sda/appdata/jellyfin/config:/config:rw
 Volume=/sda/appdata/jellyfin/cache:/cache:rw
 Volume=/sda/data/jellyfin:/media:ro
+
 Environment=JELLYFIN_PublishedServerUrl=https://jellyfin.${DOMAIN}
 Environment=JELLYFIN_SERVER_NAME=homelab
 Environment=JELLYFIN_EnableMetrics=false
 HealthCmd=/usr/bin/curl -fsS http://127.0.0.1:8096/health
+
 HealthInterval=30s
 HealthTimeout=10s
 HealthRetries=5
 HealthStartPeriod=90s
 HealthOnFailure=restart
+
 LogDriver=journald
 LogOpt=tag=jellyfin
 
 PidsLimit=512
+
 [Service]
 Restart=always
 RestartSec=10s

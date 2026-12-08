@@ -1,11 +1,11 @@
 # Shared PostgreSQL for the podman-owned applications.
 # One cluster, one database + role + password per application.
 # The superuser password comes from a secret; applications never use it.
+
 [Unit]
 Description=postgres (shared PostgreSQL cluster for Nextcloud and Paperless)
 Wants=network-online.target
 After=network-online.target
-
 RequiresMountsFor=/sda/appdata/postgres /sda/backups/shared
 StartLimitIntervalSec=300
 StartLimitBurst=5
@@ -13,30 +13,38 @@ StartLimitBurst=5
 [Container]
 ContainerName=postgres
 Image=postgres:${POSTGRES_TAG}
+
 Network=backend-network
+
 Volume=/sda/appdata/postgres/data:/var/lib/postgresql/data:rw
 Volume=/sda/appdata/postgres/provision.sql:/docker-entrypoint-initdb.d/10-provision.sql:ro
 Volume=/sda/backups/shared:/backups:rw
+
 Environment=POSTGRES_DB=postgres
 Environment=POSTGRES_USER=postgres
 Environment=POSTGRES_PASSWORD_FILE=/run/secrets/postgres-admin
 Environment="POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale=C.UTF-8"
 Environment=PGDATA=/var/lib/postgresql/data/pgdata
+
 Exec=postgres -c shared_buffers=256MB -c work_mem=8MB -c maintenance_work_mem=64MB -c max_connections=60
+
 Secret=postgres-admin,type=mount,target=/run/secrets/postgres-admin
 Secret=nextcloud-postgres,type=mount,target=/run/secrets/nextcloud-postgres
 Secret=paperless-ngx-postgres,type=mount,target=/run/secrets/paperless-ngx-postgres
 Secret=postgres-monitoring,type=mount,target=/run/secrets/postgres-monitoring
+
 HealthCmd=pg_isready -U postgres -d postgres
 HealthInterval=15s
 HealthTimeout=5s
 HealthRetries=5
 HealthStartPeriod=60s
 HealthOnFailure=restart
+
 LogDriver=journald
 LogOpt=tag=postgres
 
 PidsLimit=256
+
 [Service]
 Restart=always
 RestartSec=5s

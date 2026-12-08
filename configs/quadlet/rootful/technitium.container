@@ -1,6 +1,7 @@
 # Technitium DNS Server — the only rootful container.
 # Port 53 is published only on the LAN and Tailscale addresses; admin stays on
 # loopback and is reached through Caddy.
+
 [Unit]
 Description=technitium (authoritative DNS and split-horizon resolver)
 Wants=network-online.target
@@ -10,21 +11,27 @@ RequiresMountsFor=/sda/appdata/technitium
 [Container]
 ContainerName=technitium
 Image=technitium/dns-server:${TECHNITIUM_TAG}
+
 PublishPort=${LAN_SERVER_IP}:53:53/udp
 PublishPort=${LAN_SERVER_IP}:53:53/tcp
 PublishPort=${TAILSCALE_SERVER_IP}:53:53/udp
 PublishPort=${TAILSCALE_SERVER_IP}:53:53/tcp
 PublishPort=127.0.0.1:15380:5380
+
 Volume=/sda/appdata/technitium/config:/etc/dns:rw
 Volume=/sda/appdata/technitium/logs:/var/log/technitium/dns:rw
+
 Environment=DNS_SERVER_ADMIN_PASSWORD_FILE=/run/secrets/technitium-admin
 Environment=DNS_SERVER_DOMAIN=${DOMAIN}
 Environment=DNS_SERVER_RECURSION=AllowOnlyLan
+
 Secret=technitium-admin,type=mount,target=/run/secrets/technitium-admin
+
 LogDriver=journald
 LogOpt=tag=technitium
 
 PidsLimit=128
+
 [Service]
 Restart=always
 RestartSec=5s
@@ -35,4 +42,3 @@ CPUQuota=50%
 
 [Install]
 WantedBy=multi-user.target
-

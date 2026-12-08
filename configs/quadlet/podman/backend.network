@@ -1,5 +1,6 @@
 # backend-network: application <-> PostgreSQL / Valkey only.
 # No published ports. Not Internal=true: applications need outbound SMTP.
+
 [Unit]
 Description=backend network (application to database and cache only)
 

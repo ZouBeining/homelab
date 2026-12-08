@@ -1,5 +1,6 @@
 # Vaultwarden: Bitwarden-compatible password vault.
 # Registration is closed; the admin page is disabled by NOT setting ADMIN_TOKEN.
+
 [Unit]
 Description=vaultwarden (self-hosted password vault server)
 Wants=network-online.target
@@ -12,9 +13,12 @@ StartLimitBurst=5
 [Container]
 ContainerName=vaultwarden
 Image=vaultwarden/server:${VAULTWARDEN_TAG}
+
 PublishPort=127.0.0.1:18081:8080
 Network=vaultwarden-network
+
 Volume=/sda/appdata/vaultwarden/data:/data:rw
+
 Environment=DOMAIN=https://vaultwarden.${DOMAIN}
 Environment=ROCKET_PORT=8080
 Environment=ROCKET_ADDRESS=0.0.0.0
@@ -30,18 +34,22 @@ Environment=SMTP_USERNAME=api_token
 Environment=SMTP_FROM=vaultwarden@${NOTIFY_DOMAIN}
 Environment=SMTP_PASSWORD_FILE=/run/secrets/vaultwarden-smtp
 Environment=SHOW_PASSWORD_HINT=false
+
 Secret=vaultwarden-postgres-url,type=mount,target=/run/secrets/vaultwarden-postgres-url
 Secret=vaultwarden-smtp,type=mount,target=/run/secrets/vaultwarden-smtp
+
 HealthCmd=/usr/bin/curl -fsS http://127.0.0.1:8080/alive
 HealthInterval=30s
 HealthTimeout=10s
 HealthRetries=5
 HealthStartPeriod=60s
 HealthOnFailure=restart
+
 LogDriver=journald
 LogOpt=tag=vaultwarden
 
 PidsLimit=256
+
 [Service]
 Restart=always
 RestartSec=10s
@@ -52,4 +60,3 @@ CPUQuota=100%
 
 [Install]
 WantedBy=default.target
-

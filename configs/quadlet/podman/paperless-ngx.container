@@ -1,5 +1,6 @@
 # Paperless-ngx: scanned-document archive with OCR.
 # Tika and Gotenberg are disabled by default and are not dependencies.
+
 [Unit]
 Description=paperless-ngx (document archive with OCR and full-text search)
 Wants=network-online.target
@@ -12,12 +13,15 @@ StartLimitBurst=5
 [Container]
 ContainerName=paperless-ngx
 Image=ghcr.io/paperless-ngx/paperless-ngx:${PAPERLESS_TAG}
+
 PublishPort=127.0.0.1:18000:8000
 Network=backend-network
+
 Volume=/sda/appdata/paperless-ngx/data:/usr/src/paperless/data:rw
 Volume=/sda/data/paperless-ngx/media:/usr/src/paperless/media:rw
 Volume=/sda/data/paperless-ngx/consume:/usr/src/paperless/consume:rw
 Volume=/sda/data/paperless-ngx/export:/usr/src/paperless/export:rw
+
 Environment=PAPERLESS_DBENGINE=postgresql
 Environment=PAPERLESS_DBHOST=postgres
 Environment=PAPERLESS_DBPORT=5432
@@ -41,11 +45,13 @@ Environment=PAPERLESS_EMAIL_FROM=paperless@${NOTIFY_DOMAIN}
 Environment=PAPERLESS_TIME_ZONE=${TIMEZONE}
 Environment=USERMAP_UID=${PAPERLESS_UID}
 Environment=USERMAP_GID=${PAPERLESS_GID}
+
 Secret=paperless-ngx-postgres,type=mount,target=/run/secrets/paperless-ngx-postgres
 Secret=paperless-ngx-valkey,type=mount,target=/run/secrets/paperless-ngx-valkey
 Secret=paperless-ngx-redis-url,type=mount,target=/run/secrets/paperless-ngx-redis-url
 Secret=paperless-ngx-secret-key,type=mount,target=/run/secrets/paperless-ngx-secret-key
 Secret=paperless-ngx-smtp,type=env,target=PAPERLESS_EMAIL_HOST_PASSWORD
+
 # Verify curl in the pinned image before relying on this check.
 HealthCmd=/usr/bin/curl -fsS http://127.0.0.1:8000/
 HealthInterval=30s
@@ -53,10 +59,12 @@ HealthTimeout=10s
 HealthRetries=5
 HealthStartPeriod=120s
 HealthOnFailure=restart
+
 LogDriver=journald
 LogOpt=tag=paperless-ngx
 
 PidsLimit=512
+
 [Service]
 Restart=always
 RestartSec=10s

@@ -1,6 +1,7 @@
 # ntfy: third notification channel, retained but NOT enabled.
 # No [Install] section: it does not start at boot. Enable steps:
 # docs/monitoring.md §9.
+
 [Unit]
 Description=ntfy (self-hosted push notification service)
 After=network-online.target
@@ -9,18 +10,25 @@ RequiresMountsFor=/sda/appdata/ntfy
 [Container]
 ContainerName=ntfy
 Image=binwiederhier/ntfy:${NTFY_TAG}
+
 Exec=serve
+
 PublishPort=127.0.0.1:18085:80
+
 Volume=/sda/appdata/ntfy:/var/cache/ntfy:rw
+
 Environment=NTFY_BASE_URL=http://${TAILSCALE_SERVER_IP}:18085
 Environment=NTFY_CACHE_FILE=/var/cache/ntfy/cache.db
 Environment=NTFY_AUTH_FILE=/var/cache/ntfy/auth.db
 Environment=NTFY_AUTH_DEFAULT_ACCESS=deny-all
+
 Secret=ntfy-auth,type=mount,target=/run/secrets/ntfy-auth
+
 LogDriver=journald
 LogOpt=tag=ntfy
 
 PidsLimit=128
+
 [Service]
 Restart=on-failure
 MemoryMax=128M

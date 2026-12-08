@@ -1,5 +1,6 @@
 # Alertmanager: grouping, inhibition and notification delivery.
 # Attached to monitoring-network; loopback-published for local debugging.
+
 [Unit]
 Description=alertmanager (alert grouping, inhibition and notification delivery)
 Wants=network-online.target
@@ -10,14 +11,19 @@ RequiresMountsFor=/sda/appdata/alertmanager
 [Container]
 ContainerName=alertmanager
 Image=prom/alertmanager:${ALERTMANAGER_TAG}
+
 Network=monitoring-network
 PublishPort=127.0.0.1:19093:9093
+
 Volume=/sda/appdata/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
 Volume=/sda/appdata/alertmanager/data:/alertmanager:rw
+
 Exec=--config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager --web.listen-address=0.0.0.0:9093
+
 Secret=alertmanager-smtp,type=mount,target=/run/secrets/alertmanager-smtp
 Secret=telegram-bot,type=mount,target=/run/secrets/telegram-bot
 Secret=telegram-chat,type=mount,target=/run/secrets/telegram-chat
+
 LogDriver=journald
 LogOpt=tag=alertmanager
 
