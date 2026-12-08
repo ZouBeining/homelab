@@ -26,6 +26,9 @@ Environment=POSTGRES_USER=nextcloud
 Environment=POSTGRES_PASSWORD_FILE=/run/secrets/nextcloud-postgres
 Environment=REDIS_HOST=nextcloud-cache
 Environment=REDIS_HOST_PASSWORD_FILE=/run/secrets/nextcloud-valkey
+Environment=NEXTCLOUD_ADMIN_USER=admin
+Environment=NEXTCLOUD_ADMIN_PASSWORD_FILE=/run/secrets/nextcloud-admin
+Environment=NEXTCLOUD_ADMIN_EMAIL=${ALERT_EMAIL}
 Environment=NEXTCLOUD_TRUSTED_DOMAINS=nextcloud.${DOMAIN}
 Environment=TRUSTED_PROXIES=${PROXY_TRUSTED_CIDR}
 Environment=OVERWRITEHOST=nextcloud.${DOMAIN}
@@ -45,6 +48,7 @@ Environment=MAIL_FROM_ADDRESS=nextcloud@${NOTIFY_DOMAIN}
 Environment=MAIL_DOMAIN=${DOMAIN}
 
 Secret=nextcloud-postgres,type=mount,target=/run/secrets/nextcloud-postgres
+Secret=nextcloud-admin,type=mount,target=/run/secrets/nextcloud-admin
 Secret=nextcloud-valkey,type=mount,target=/run/secrets/nextcloud-valkey
 Secret=nextcloud-smtp,type=mount,target=/run/secrets/nextcloud-smtp
 
