@@ -11,6 +11,7 @@ RequiresMountsFor=/sda/appdata/technitium
 [Container]
 ContainerName=technitium
 Image=technitium/dns-server:${TECHNITIUM_TAG}
+DNS=none
 
 PublishPort=${LAN_SERVER_IP}:53:53/udp
 PublishPort=${LAN_SERVER_IP}:53:53/tcp
@@ -23,7 +24,7 @@ Volume=/sda/appdata/technitium/logs:/var/log/technitium/dns:rw
 
 Environment=DNS_SERVER_ADMIN_PASSWORD_FILE=/run/secrets/technitium-admin
 Environment=DNS_SERVER_DOMAIN=${DOMAIN}
-Environment=DNS_SERVER_RECURSION=AllowOnlyLan
+Environment=DNS_SERVER_RECURSION=AllowOnlyPrivateNetworks
 
 Secret=technitium-admin,type=mount,target=/run/secrets/technitium-admin
 
